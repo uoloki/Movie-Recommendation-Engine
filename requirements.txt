@@ -1,0 +1,28 @@
+pandas==2.1.4
+numpy==1.26.3
+matplotlib==3.8.2
+seaborn==0.13.1
+networkx==3.2.1
+jupyter==1.0.0
+scikit-learn==1.4.0
+sentence-transformers==2.2.2
+
+# PyTorch (install appropriate version for your CUDA setup)
+# For CPU: pip install torch torchvision
+# For CUDA 11.8: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+# For CUDA 12.1: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+torch>=2.0.0
+
+# PyTorch Geometric (install after PyTorch)
+# pip install torch-geometric
+# For sparse operations: pip install torch-scatter torch-sparse -f https://data.pyg.org/whl/torch-2.0.0+cu118.html
+torch-geometric>=2.4.0
+torch-sparse>=0.6.18
+torch-scatter>=2.1.2
+
+# Additional utilities
+tqdm>=4.66.0
+scipy>=1.11.0
+
+# Web interface
+flask>=3.0.0

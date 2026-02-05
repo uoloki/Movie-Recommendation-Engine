@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Recommendation System</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Vis.js for network visualization -->
+    <link href="https://unpkg.com/vis-network@9.1.6/dist/dist/vis-network.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #6366f1;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+        }
+        
+        body {
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text-primary);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        .navbar {
+            background: var(--bg-card) !important;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 0;
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-color) !important;
+        }
+        
+        .model-info {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+        
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 1rem 1.25rem;
+        }
+        
+        .card-body {
+            padding: 1.25rem;
+        }
+        
+        .form-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-select {
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 0.625rem 1rem;
+        }
+        
+        .form-select:focus {
+            background-color: var(--bg-dark);
+            border-color: var(--primary-color);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        }
+        
+        .form-select option {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            padding: 0.625rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+        
+        /* Stats cards */
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1.2;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        
+        /* Recommendation items */
+        .recommendation-item {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s;
+        }
+        
+        .recommendation-item:hover {
+            border-color: var(--primary-color);
+            background: var(--bg-card-hover);
+        }
+        
+        .rank-badge {
+            background: var(--primary-color);
+            color: white;
+            font-weight: 700;
+            min-width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+        }
+        
+        .score-badge {
+            background: var(--success-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        
+        .movie-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .genre-tag {
+            background: var(--bg-card-hover);
+            color: var(--text-secondary);
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-right: 0.25rem;
+            display: inline-block;
+            margin-bottom: 0.25rem;
+        }
+        
+        .movie-overview {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            margin-top: 0.5rem;
+        }
+        
+        /* History items */
+        .history-item {
+            background: var(--bg-dark);
+            border-left: 3px solid var(--success-color);
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .history-title {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        
+        .history-genres {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        
+        .rating-stars {
+            color: var(--warning-color);
+            font-size: 0.9rem;
+        }
+        
+        .rating-value {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-left: 0.25rem;
+        }
+        
+        /* Graph container */
+        #graph-container {
+            height: 400px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        
+        /* Embedding chart container - FIXED HEIGHT */
+        .embedding-container {
+            height: 350px;
+            position: relative;
+        }
+        
+        #embedding-chart {
+            max-height: 350px !important;
+        }
+        
+        /* Legend */
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            margin-right: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.375rem;
+        }
+        
+        .legend-user { background: var(--primary-color); }
+        .legend-rated { background: var(--success-color); }
+        .legend-recommended { background: var(--danger-color); }
+        
+        /* Tabs */
+        .nav-tabs {
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .nav-tabs .nav-link {
+            color: var(--text-secondary);
+            border: none;
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            color: var(--text-primary);
+            border: none;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .tab-content {
+            padding-top: 1rem;
+        }
+        
+        /* Help text */
+        .help-text {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        /* Loading state */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        .loading-text {
+            color: var(--text-secondary);
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state h4 {
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Scrollable areas */
+        .scrollable {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .scrollable::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .scrollable::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+        
+        .scrollable::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        .scrollable::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark sticky-top">
+        <div class="container">
+            <span class="navbar-brand">Movie Recommender</span>
+            <span class="model-info" id="model-info">Loading model...</span>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container py-4">
+        <!-- User Selection -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row align-items-end g-3">
+                            <div class="col-md-5">
+                                <label class="form-label">Select User</label>
+                                <select class="form-select" id="user-select">
+                                    <option value="">Loading users...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Number of Recommendations</label>
+                                <select class="form-select" id="top-k-select">
+                                    <option value="5">Top 5</option>
+                                    <option value="10" selected>Top 10</option>
+                                    <option value="15">Top 15</option>
+                                    <option value="20">Top 20</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-primary w-100" id="recommend-btn" disabled>
+                                    Get Recommendations
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading" id="loading-state">
+            <div class="spinner"></div>
+            <p class="loading-text">Generating recommendations...</p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="results-container" style="display: none;">
+            <!-- User Stats -->
+            <div class="row mb-4 g-3">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-ratings">-</div>
+                        <div class="stat-label">Movies Rated</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-avg-rating">-</div>
+                        <div class="stat-label">Average Rating</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-recs">-</div>
+                        <div class="stat-label">Recommendations</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="row g-4">
+                <!-- Recommendations -->
+                <div class="col-lg-5">
+                    <div class="card h-100">
+                        <div class="card-header">Recommended Movies</div>
+                        <div class="card-body scrollable" id="recommendations-list"></div>
+                    </div>
+                </div>
+
+                <!-- Visualizations -->
+                <div class="col-lg-7">
+                    <div class="card h-100">
+                        <div class="card-header p-0">
+                            <ul class="nav nav-tabs" role="tablist">
+                                <li class="nav-item">
+                                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#graph-tab">
+                                        Graph View
+                                    </button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#embedding-tab">
+                                        Embedding Space
+                                    </button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#history-tab">
+                                        User History
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="card-body">
+                            <div class="tab-content">
+                                <!-- Graph Tab -->
+                                <div class="tab-pane fade show active" id="graph-tab">
+                                    <div class="mb-2">
+                                        <span class="legend-item"><span class="legend-dot legend-user"></span>User</span>
+                                        <span class="legend-item"><span class="legend-dot legend-rated"></span>Rated Movies</span>
+                                        <span class="legend-item"><span class="legend-dot legend-recommended"></span>Recommendations</span>
+                                    </div>
+                                    <div id="graph-container"></div>
+                                    <div class="help-text">
+                                        <strong>How to read:</strong> Solid lines = movies rated by user (labels show rating). 
+                                        Dashed lines = recommendations (labels show rank). 
+                                        Gray lines = genre similarity.
+                                    </div>
+                                </div>
+
+                                <!-- Embedding Tab -->
+                                <div class="tab-pane fade" id="embedding-tab">
+                                    <div class="embedding-container">
+                                        <canvas id="embedding-chart"></canvas>
+                                    </div>
+                                    <div class="help-text">
+                                        <strong>How to read:</strong> 2D projection of LightGCN embeddings using PCA. 
+                                        Movies closer to the user are more likely to be recommended.
+                                    </div>
+                                </div>
+
+                                <!-- History Tab -->
+                                <div class="tab-pane fade" id="history-tab">
+                                    <div class="scrollable" id="history-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="empty-state">
+            <h4>Select a user to get started</h4>
+            <p>Choose a user from the dropdown above to see personalized movie recommendations.</p>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Vis.js -->
+    <script src="https://unpkg.com/vis-network@9.1.6/dist/vis-network.min.js"></script>
+
+    <script>
+        let network = null;
+        let embeddingChart = null;
+
+        // Load model info
+        async function loadModelInfo() {
+            try {
+                const response = await fetch('/api/model_info');
+                const data = await response.json();
+                document.getElementById('model-info').textContent = 
+                    `${data.model_type} | ${data.n_users} users | ${data.n_items} movies | ${data.embedding_dim}D embeddings`;
+            } catch (error) {
+                console.error('Error loading model info:', error);
+            }
+        }
+
+        // Load users
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                const users = await response.json();
+                
+                const select = document.getElementById('user-select');
+                select.innerHTML = '<option value="">Select a user...</option>';
+                
+                users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.id;
+                    option.textContent = `User ${user.id} (${user.num_ratings} ratings, avg: ${user.avg_rating})`;
+                    select.appendChild(option);
+                });
+                
+                document.getElementById('recommend-btn').disabled = false;
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('user-select').innerHTML = '<option value="">Error loading users</option>';
+            }
+        }
+
+        // Get recommendations
+        async function getRecommendations() {
+            const userId = document.getElementById('user-select').value;
+            const topK = document.getElementById('top-k-select').value;
+            
+            if (!userId) {
+                alert('Please select a user');
+                return;
+            }
+            
+            document.getElementById('loading-state').classList.add('active');
+            document.getElementById('results-container').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'none';
+            
+            try {
+                const response = await fetch(`/api/recommend/${userId}?top_k=${topK}`);
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                console.error('Error getting recommendations:', error);
+                alert('Error getting recommendations');
+            } finally {
+                document.getElementById('loading-state').classList.remove('active');
+            }
+        }
+
+        // Display results
+        function displayResults(data) {
+            document.getElementById('results-container').style.display = 'block';
+            
+            document.getElementById('stat-ratings').textContent = data.user_stats.num_ratings;
+            document.getElementById('stat-avg-rating').textContent = data.user_stats.avg_rating.toFixed(1);
+            document.getElementById('stat-recs').textContent = data.recommendations.length;
+            
+            displayRecommendations(data.recommendations);
+            displayHistory(data.history);
+            drawGraph(data.graph);
+            drawEmbeddingChart(data.embeddings);
+        }
+
+        // Display recommendations
+        function displayRecommendations(recommendations) {
+            const container = document.getElementById('recommendations-list');
+            
+            if (recommendations.length === 0) {
+                container.innerHTML = '<div class="empty-state py-4">No recommendations available</div>';
+                return;
+            }
+            
+            container.innerHTML = recommendations.map((rec, index) => `
+                <div class="recommendation-item">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="rank-badge">${index + 1}</div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <div class="movie-title">${rec.title}</div>
+                                <span class="score-badge">${rec.score.toFixed(3)}</span>
+                            </div>
+                            <div class="mb-1">
+                                ${rec.genres.split(', ').map(g => `<span class="genre-tag">${g}</span>`).join('')}
+                            </div>
+                            ${rec.overview ? `<div class="movie-overview">${rec.overview}</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Display history
+        function displayHistory(history) {
+            const container = document.getElementById('history-list');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<div class="empty-state py-4">No rating history</div>';
+                return;
+            }
+            
+            container.innerHTML = history.map(item => `
+                <div class="history-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="history-title">${item.title}</div>
+                            <div class="history-genres">${item.genres}</div>
+                        </div>
+                        <div class="text-end">
+                            <span class="rating-stars">${'★'.repeat(Math.round(item.rating))}${'☆'.repeat(5 - Math.round(item.rating))}</span>
+                            <span class="rating-value">${item.rating.toFixed(1)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Draw graph
+        function drawGraph(graphData) {
+            const container = document.getElementById('graph-container');
+            
+            const nodes = graphData.nodes.map(node => ({
+                id: node.id,
+                label: node.label,
+                title: node.full_title || node.label,
+                color: {
+                    background: node.type === 'user' ? '#3b82f6' : 
+                               node.type === 'rated' ? '#10b981' : '#ef4444',
+                    border: node.type === 'user' ? '#2563eb' : 
+                           node.type === 'rated' ? '#059669' : '#dc2626',
+                    highlight: { background: '#60a5fa', border: '#3b82f6' }
+                },
+                size: node.size || 15,
+                font: { color: '#f8fafc', size: 11 },
+                shape: node.type === 'user' ? 'diamond' : 'dot',
+                borderWidth: 2
+            }));
+            
+            const edges = graphData.edges.map(edge => ({
+                from: edge.from,
+                to: edge.to,
+                label: edge.label,
+                color: {
+                    color: edge.type === 'rated' ? '#10b981' : 
+                           edge.type === 'recommended' ? '#ef4444' : '#64748b',
+                    highlight: '#3b82f6'
+                },
+                dashes: edge.dashes || false,
+                width: edge.type === 'similarity' ? 1 : 2,
+                font: { color: '#94a3b8', size: 10, strokeWidth: 0 }
+            }));
+            
+            const options = {
+                physics: {
+                    enabled: true,
+                    solver: 'forceAtlas2Based',
+                    forceAtlas2Based: {
+                        gravitationalConstant: -50,
+                        centralGravity: 0.01,
+                        springLength: 120,
+                        springConstant: 0.08
+                    },
+                    stabilization: { iterations: 100 }
+                },
+                interaction: { hover: true, tooltipDelay: 100 },
+                nodes: { borderWidth: 2 },
+                edges: { smooth: { type: 'continuous' } }
+            };
+            
+            if (network) network.destroy();
+            network = new vis.Network(container, { nodes, edges }, options);
+        }
+
+        // Draw embedding chart
+        function drawEmbeddingChart(embeddingData) {
+            const canvas = document.getElementById('embedding-chart');
+            const ctx = canvas.getContext('2d');
+            
+            if (embeddingChart) {
+                embeddingChart.destroy();
+                embeddingChart = null;
+            }
+            
+            const userPoints = embeddingData.points.filter(p => p.type === 'user');
+            const ratedPoints = embeddingData.points.filter(p => p.type === 'rated');
+            const recPoints = embeddingData.points.filter(p => p.type === 'recommended');
+            
+            embeddingChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'User',
+                            data: userPoints.map(p => ({ x: p.x, y: p.y })),
+                            backgroundColor: '#3b82f6',
+                            borderColor: '#2563eb',
+                            pointRadius: 14,
+                            pointStyle: 'rectRot',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Rated Movies',
+                            data: ratedPoints.map(p => ({ x: p.x, y: p.y })),
+                            backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                            borderColor: '#10b981',
+                            pointRadius: 8,
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Recommended',
+                            data: recPoints.map(p => ({ x: p.x, y: p.y })),
+                            backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                            borderColor: '#ef4444',
+                            pointRadius: 8,
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 1.5,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { 
+                                color: '#f8fafc',
+                                usePointStyle: true,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#94a3b8',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const allPoints = [...userPoints, ...ratedPoints, ...recPoints];
+                                    const dsIndex = context.datasetIndex;
+                                    const ptIndex = context.dataIndex;
+                                    
+                                    let point;
+                                    if (dsIndex === 0) point = userPoints[ptIndex];
+                                    else if (dsIndex === 1) point = ratedPoints[ptIndex];
+                                    else point = recPoints[ptIndex];
+                                    
+                                    if (!point) return '';
+                                    let label = point.label || '';
+                                    if (point.rating) label += ` (Rating: ${point.rating})`;
+                                    if (point.score) label += ` (Score: ${point.score.toFixed(3)})`;
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'PCA Dimension 1', color: '#94a3b8' },
+                            grid: { color: 'rgba(51, 65, 85, 0.5)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            title: { display: true, text: 'PCA Dimension 2', color: '#94a3b8' },
+                            grid: { color: 'rgba(51, 65, 85, 0.5)' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Event listeners
+        document.getElementById('recommend-btn').addEventListener('click', getRecommendations);
+        document.getElementById('user-select').addEventListener('change', function() {
+            if (this.value) getRecommendations();
+        });
+
+        // Initialize
+        loadModelInfo();
+        loadUsers();
+    </script>
+</body>
+</html>
