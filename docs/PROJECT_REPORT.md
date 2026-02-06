@@ -1,6 +1,5 @@
 # Movie Recommendation Engine: Project Report
 
-**Author**: University Project  
 **Date**: January 2026  
 **Dataset**: MovieLens 100K (ratings_small.csv)
 
